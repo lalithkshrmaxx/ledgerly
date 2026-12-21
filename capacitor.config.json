@@ -1,0 +1,9 @@
+{
+  "appId": "com.ledgerly.expenses",
+  "appName": "Ledgerly",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
