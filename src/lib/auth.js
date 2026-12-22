@@ -12,9 +12,50 @@ export function getRedirectUrl() {
   return `${window.location.origin}${window.location.pathname}`;
 }
 
+export async function signInWithEmail(email, password) {
+  if (!supabase) throw new Error('Supabase is not configured yet.');
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function signUpWithEmail(email, password) {
+  if (!supabase) throw new Error('Supabase is not configured yet.');
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      emailRedirectTo: getRedirectUrl(),
+    },
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function signInWithGoogle() {
   if (!supabase) {
     throw new Error('Supabase is not configured yet.');
+  }
+
+  // Check quickly whether Google provider is enabled before opening a dead error tab
+  try {
+    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    });
+    if (res.ok) {
+      const settings = await res.json();
+      if (settings?.external && settings.external.google === false) {
+        throw new Error(
+          'Google Login is disabled in Supabase. Use Email & Password above, or enable Google in Supabase Auth → Providers.'
+        );
+      }
+    }
+  } catch (err) {
+    if (err?.message?.includes('disabled in Supabase')) throw err;
+    // ignore transient settings check error and continue
   }
 
   if (Capacitor.isNativePlatform()) {

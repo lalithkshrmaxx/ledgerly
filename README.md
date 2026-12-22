@@ -2,11 +2,13 @@
 
 A modern, privacy-focused personal expense tracker built with **React**, **Vite**, **Capacitor (Android)**, and **Supabase (Postgres + Row Level Security + Google Auth)**.
 
-## Download Android APK (v1.4)
-- **[Download Ledgerly.apk (v1.4)](https://github.com/lalithkshrmaxx/ledgerly/raw/main/Ledgerly.apk)** (`versionCode 5`, Android 8.0+)
+## Download Android APK (v1.5)
+- **[Download Ledgerly.apk (v1.5)](https://github.com/lalithkshrmaxx/ledgerly/raw/main/Ledgerly.apk)** (`versionCode 6`, Android 8.0+)
 - Install on your Android phone, allow installing from unknown sources if prompted, and open Ledgerly.
 
 ## Features
+- **Automatic Expense Tracking (Android):** Built-in on-device `NotificationListenerService` reads payment alerts from GPay, PhonePe, Paytm, BHIM, Amazon Pay, CRED, HDFC, SBI, ICICI, Axis, Kotak, and bank SMS alerts — automatically deducting expenses (or adding income), auto-categorizing merchants, and ignoring OTPs/promos/failed payments. Includes a built-in **Test Simulator**.
+- **Email + Password Login (Live Now) & Google Login Ready:** Sign in or create an account with Email + Password right out of the box via Supabase Auth, plus native Android deep link (`com.ledgerly.expenses://login-callback`) for Google OAuth.
 - **Overview Dashboard:** Total balance, monthly income & expenses, savings rate, 6-month cash flow bar chart, category donut chart, recent transactions, and budget watch.
 - **Transactions:** Search, filter (month / all time, type, category), sort, add/edit/delete, and CSV export (with formula-injection neutralization).
 - **Budgets:** Overall monthly budget bar + inline-editable per-category limits with over-budget warnings.

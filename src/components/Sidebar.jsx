@@ -9,12 +9,13 @@ import {
   Cloud,
   CloudOff,
   RefreshCw,
+  Zap,
 } from 'lucide-react';
-import { GoogleButton } from './GoogleButton';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
   { id: 'transactions', label: 'Transactions', icon: ArrowLeftRight },
+  { id: 'autotrack', label: 'Auto-Track', icon: Zap },
   { id: 'budgets', label: 'Budgets', icon: PiggyBank },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -37,6 +38,7 @@ export function Sidebar({
   syncStatus,
   authBusy,
   onSignInGoogle,
+  onOpenSignIn,
 }) {
   const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Account';
   const avatarUrl = user?.user_metadata?.avatar_url || null;
@@ -107,14 +109,19 @@ export function Sidebar({
               </div>
             </button>
           ) : (
-            <GoogleButton
-              onClick={() => {
-                onSignInGoogle();
-                onClose();
-              }}
-              disabled={authBusy}
-              label={authBusy ? 'Opening Google...' : 'Sign in with Google'}
-            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ width: '100%' }}
+                onClick={() => {
+                  onOpenSignIn?.();
+                  onClose();
+                }}
+              >
+                <span>Sign In / Sync Account</span>
+              </button>
+            </div>
           )}
 
           <button

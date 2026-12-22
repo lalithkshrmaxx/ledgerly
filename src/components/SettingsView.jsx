@@ -24,6 +24,7 @@ export function SettingsView({
   lastSyncedAt,
   authBusy,
   onSignInGoogle,
+  onOpenSignIn,
   onSignOut,
   onSyncNow,
   onUpdateSettings,
@@ -103,7 +104,7 @@ export function SettingsView({
           <div>
             <h3 className="card-title">Cloud Account & Sync</h3>
             <p className="card-subtitle">
-              Ledgerly v1.4 &bull; Sign in with Google to back up to Supabase and sync across devices
+              Ledgerly v1.5 &bull; Sign in with Email or Google to back up to Supabase and sync across devices
             </p>
           </div>
           <span
@@ -166,7 +167,10 @@ export function SettingsView({
               <h4>Not signed in</h4>
               <p>Your expenses are currently stored only on this device ({syncText})</p>
             </div>
-            <div style={{ minWidth: 220 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 220 }}>
+              <button className="btn btn-primary" onClick={onOpenSignIn}>
+                Sign In / Create Account (Email)
+              </button>
               <GoogleButton
                 onClick={onSignInGoogle}
                 disabled={authBusy}

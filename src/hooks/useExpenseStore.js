@@ -207,8 +207,21 @@ export function useExpenseStore(user, onNotify) {
   const importTransactions = useCallback(
     (items) => {
       if (!Array.isArray(items) || !items.length) return;
-      setTransactions((prev) => [...items, ...prev]);
-      if (userId) runSync(() => upsertCloudTransactionsBulk(userId, items));
+      const sanitized = items
+        .map((item, idx) => sanitizeTransaction(item, `auto-${Date.now()}-${idx}`))
+        .filter(Boolean);
+      if (!sanitized.length) return;
+      let added = [];
+      setTransactions((prev) => {
+        const existingIds = new Set(prev.map((t) => t.id));
+        added = sanitized.filter((t) => !existingIds.has(t.id));
+        return added.length ? [...added, ...prev] : prev;
+      });
+      if (userId && added.length) {
+        const snapshot = added;
+        runSync(() => upsertCloudTransactionsBulk(userId, snapshot));
+      }
+      return added;
     },
     [userId, runSync]
   );

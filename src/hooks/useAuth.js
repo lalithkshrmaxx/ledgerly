@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
 import {
   attachNativeOAuthListener,
+  signInWithEmail,
+  signUpWithEmail,
   signInWithGoogle,
   signOutAccount,
 } from '../lib/auth.js';
@@ -34,7 +36,7 @@ export function useAuth(onNotify) {
       if (!active) return;
       setSession(nextSession || null);
       if (event === 'SIGNED_IN') {
-        onNotify?.('Signed in with Google');
+        onNotify?.('Signed in & syncing cloud data');
       } else if (event === 'SIGNED_OUT') {
         onNotify?.('Signed out');
       }
@@ -53,12 +55,48 @@ export function useAuth(onNotify) {
     };
   }, [onNotify]);
 
+  const handleSignInEmail = useCallback(async (email, password) => {
+    setAuthBusy(true);
+    try {
+      await signInWithEmail(email, password);
+      return { ok: true, message: '' };
+    } catch (err) {
+      const msg = err?.message || 'Invalid email or password';
+      onNotify?.(msg);
+      return { ok: false, message: msg };
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [onNotify]);
+
+  const handleSignUpEmail = useCallback(async (email, password) => {
+    setAuthBusy(true);
+    try {
+      const data = await signUpWithEmail(email, password);
+      if (data?.session) {
+        return { ok: true, message: 'Account created and signed in!' };
+      }
+      const msg = 'Account created! Check your email inbox to confirm, then sign in.';
+      onNotify?.(msg);
+      return { ok: true, message: msg };
+    } catch (err) {
+      const msg = err?.message || 'Could not create account';
+      onNotify?.(msg);
+      return { ok: false, message: msg };
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [onNotify]);
+
   const handleSignInGoogle = useCallback(async () => {
     setAuthBusy(true);
     try {
       await signInWithGoogle();
+      return { ok: true, message: '' };
     } catch (err) {
-      onNotify?.(err?.message || 'Could not start Google sign-in');
+      const msg = err?.message || 'Could not start Google sign-in';
+      onNotify?.(msg);
+      return { ok: false, message: msg };
     } finally {
       setAuthBusy(false);
     }
@@ -81,6 +119,8 @@ export function useAuth(onNotify) {
     authLoading,
     authBusy,
     isConfigured: isSupabaseConfigured,
+    signInWithEmail: handleSignInEmail,
+    signUpWithEmail: handleSignUpEmail,
     signInWithGoogle: handleSignInGoogle,
     signOut: handleSignOut,
   };

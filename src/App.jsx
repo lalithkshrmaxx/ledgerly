@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   ArrowUpRight,
   ArrowDownRight,
+  BellRing,
 } from 'lucide-react';
 import { useExpenseStore } from './hooks/useExpenseStore';
 import { useAuth } from './hooks/useAuth';
@@ -34,10 +35,23 @@ import { BudgetsView } from './components/BudgetsView';
 import { AnalyticsView } from './components/AnalyticsView';
 import { SettingsView } from './components/SettingsView';
 import { LoginScreen } from './components/LoginScreen';
+import { AutoTrackView } from './components/AutoTrackView';
+import { App as CapApp } from '@capacitor/app';
+import {
+  isAutoTrackSupported,
+  getAutoTrackStatus,
+  openNotificationAccessSettings,
+  setAutoTrackEnabled,
+  drainPendingAutoTransactions,
+  simulateAutoTrackNotification,
+  attachAutoTrackListener,
+} from './lib/autoTrack';
+import { formatCurrency as fmtMoney } from './utils/format';
 
 const PAGE_META = {
   dashboard: { title: 'Overview', subtitle: 'Your financial snapshot at a glance' },
   transactions: { title: 'Transactions', subtitle: 'Search, filter, and manage every entry' },
+  autotrack: { title: 'Auto-Track', subtitle: 'Automatically capture UPI & bank payment notifications' },
   budgets: { title: 'Budgets', subtitle: 'Keep monthly category spending on track' },
   analytics: { title: 'Analytics', subtitle: 'Spending trends and category breakdowns' },
   settings: { title: 'Settings', subtitle: 'Currency, appearance, and local backups' },
@@ -64,7 +78,15 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
 
-  const { user, authLoading, authBusy, signInWithGoogle, signOut } = useAuth(notify);
+  const {
+    user,
+    authLoading,
+    authBusy,
+    signInWithEmail,
+    signUpWithEmail,
+    signInWithGoogle,
+    signOut,
+  } = useAuth(notify);
   const [offlineMode, setOfflineMode] = useState(() => {
     try {
       return localStorage.getItem('ledgerly_offline_mode_v1') === '1';
@@ -91,6 +113,87 @@ export default function App() {
     }
     setOfflineMode(false);
   }, [signOut]);
+
+  const handleOpenSignIn = useCallback(() => {
+    try {
+      localStorage.removeItem('ledgerly_offline_mode_v1');
+    } catch {
+      // ignore storage errors
+    }
+    setOfflineMode(false);
+  }, []);
+
+  const [autoTrackStatus, setAutoTrackStatus] = useState({
+    supported: isAutoTrackSupported(),
+    permissionGranted: false,
+    enabled: true,
+    pendingCount: 0,
+    detectedCount: 0,
+    lastEvent: '',
+  });
+
+  const syncAutoTrack = useCallback(async () => {
+    if (!isAutoTrackSupported()) return;
+    try {
+      const pending = await drainPendingAutoTransactions();
+      if (pending.length > 0) {
+        importTransactions(pending);
+        if (pending.length === 1) {
+          const tx = pending[0];
+          const sign = tx.type === 'income' ? '+' : '-';
+          notify(`Auto-tracked: ${sign}${fmtMoney(tx.amount, settings.currency)} • ${tx.title}`);
+        } else {
+          notify(`Auto-tracked ${pending.length} new payment notifications`);
+        }
+      }
+      const nextStatus = await getAutoTrackStatus();
+      setAutoTrackStatus(nextStatus);
+    } catch {
+      // ignore transient native bridge errors
+    }
+  }, [importTransactions, notify, settings.currency]);
+
+  useEffect(() => {
+    if (!isAutoTrackSupported()) return undefined;
+    syncAutoTrack();
+    const detachTx = attachAutoTrackListener(() => {
+      syncAutoTrack();
+    });
+    let removed = false;
+    let appHandle = null;
+    CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) syncAutoTrack();
+    }).then((h) => {
+      if (removed) h.remove();
+      else appHandle = h;
+    });
+    return () => {
+      removed = true;
+      detachTx();
+      appHandle?.remove();
+    };
+  }, [syncAutoTrack]);
+
+  const handleToggleAutoTrack = useCallback(
+    async (nextEnabled) => {
+      await setAutoTrackEnabled(nextEnabled);
+      await syncAutoTrack();
+      notify(nextEnabled ? 'Auto-tracking enabled' : 'Auto-tracking paused');
+    },
+    [syncAutoTrack, notify]
+  );
+
+  const handleSimulateAutoTrack = useCallback(
+    async (text) => {
+      try {
+        await simulateAutoTrackNotification(text);
+        await syncAutoTrack();
+      } catch (err) {
+        notify(err?.message || 'Could not simulate notification');
+      }
+    },
+    [syncAutoTrack, notify]
+  );
 
   const {
     transactions,
@@ -223,6 +326,8 @@ export default function App() {
       <>
         <LoginScreen
           authBusy={authBusy}
+          onSignInEmail={signInWithEmail}
+          onSignUpEmail={signUpWithEmail}
           onSignInGoogle={signInWithGoogle}
           onContinueOffline={handleContinueOffline}
         />
@@ -248,6 +353,7 @@ export default function App() {
         syncStatus={syncStatus}
         authBusy={authBusy}
         onSignInGoogle={signInWithGoogle}
+        onOpenSignIn={handleOpenSignIn}
       />
 
       <div className="main-area">
@@ -305,6 +411,37 @@ export default function App() {
         <main className="content">
           {activeTab === 'dashboard' && (
             <>
+              {autoTrackStatus.supported && !autoTrackStatus.permissionGranted && (
+                <div
+                  className="card"
+                  style={{
+                    padding: '14px 16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    flexWrap: 'wrap',
+                    background: 'var(--primary-soft)',
+                    borderColor: 'color-mix(in srgb, var(--primary) 30%, var(--border))',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+                    <BellRing size={19} color="var(--primary)" style={{ flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>
+                        Turn on Auto-Track for payments
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                        Automatically reduce your wallet balance from GPay, PhonePe, Paytm &amp; bank alerts
+                      </div>
+                    </div>
+                  </div>
+                  <button className="btn btn-primary" onClick={() => setActiveTab('autotrack')}>
+                    Set up Auto-Track
+                  </button>
+                </div>
+              )}
+
               <div className="stats-grid">
                 <div className="stat-card">
                   <div className="stat-top">
@@ -541,6 +678,16 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'autotrack' && (
+            <AutoTrackView
+              status={autoTrackStatus}
+              onOpenSettings={openNotificationAccessSettings}
+              onToggleEnabled={handleToggleAutoTrack}
+              onRefresh={syncAutoTrack}
+              onSimulateTest={handleSimulateAutoTrack}
+            />
+          )}
+
           {activeTab === 'budgets' && (
             <BudgetsView
               transactions={transactions}
@@ -569,6 +716,7 @@ export default function App() {
               lastSyncedAt={lastSyncedAt}
               authBusy={authBusy}
               onSignInGoogle={signInWithGoogle}
+              onOpenSignIn={handleOpenSignIn}
               onSignOut={handleSignOut}
               onSyncNow={syncNow}
               onUpdateSettings={updateSettings}
