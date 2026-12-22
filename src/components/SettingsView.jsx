@@ -104,7 +104,7 @@ export function SettingsView({
           <div>
             <h3 className="card-title">Cloud Account & Sync</h3>
             <p className="card-subtitle">
-              Ledgerly v1.5 &bull; Sign in with Email or Google to back up to Supabase and sync across devices
+              Ledgerly v1.6 &bull; Sign in with Email or Google to back up to Supabase and sync across devices
             </p>
           </div>
           <span

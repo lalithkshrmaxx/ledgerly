@@ -151,7 +151,7 @@ export function LoginScreen({
           <span><ShieldCheck size={12} /> RLS Private</span>
         </div>
 
-        <div className="login-footer">Ledgerly v1.5 &bull; Auto-Track + Email &amp; Google Auth</div>
+        <div className="login-footer">Ledgerly v1.6 &bull; Auto-Track + Email &amp; Google Auth</div>
       </div>
     </div>
   );

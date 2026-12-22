@@ -123,6 +123,23 @@ export default function App() {
     setOfflineMode(false);
   }, []);
 
+  const {
+    transactions,
+    budgets,
+    settings,
+    syncStatus,
+    lastSyncedAt,
+    syncNow,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+    importTransactions,
+    updateBudget,
+    updateSettings,
+    resetSampleData,
+    clearAllData,
+  } = useExpenseStore(user, notify);
+
   const [autoTrackStatus, setAutoTrackStatus] = useState({
     supported: isAutoTrackSupported(),
     permissionGranted: false,
@@ -194,23 +211,6 @@ export default function App() {
     },
     [syncAutoTrack, notify]
   );
-
-  const {
-    transactions,
-    budgets,
-    settings,
-    syncStatus,
-    lastSyncedAt,
-    syncNow,
-    addTransaction,
-    updateTransaction,
-    deleteTransaction,
-    importTransactions,
-    updateBudget,
-    updateSettings,
-    resetSampleData,
-    clearAllData,
-  } = useExpenseStore(user, notify);
 
   const openAddModal = () => {
     setEditingTx(null);

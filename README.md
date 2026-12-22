@@ -2,8 +2,8 @@
 
 A modern, privacy-focused personal expense tracker built with **React**, **Vite**, **Capacitor (Android)**, and **Supabase (Postgres + Row Level Security + Google Auth)**.
 
-## Download Android APK (v1.5)
-- **[Download Ledgerly.apk (v1.5)](https://github.com/lalithkshrmaxx/ledgerly/raw/main/Ledgerly.apk)** (`versionCode 6`, Android 8.0+)
+## Download Android APK (v1.6)
+- **[Download Ledgerly.apk (v1.6)](https://github.com/lalithkshrmaxx/ledgerly/raw/main/Ledgerly.apk)** (`versionCode 7`, Android 8.0+)
 - Install on your Android phone, allow installing from unknown sources if prompted, and open Ledgerly.
 
 ## Features
